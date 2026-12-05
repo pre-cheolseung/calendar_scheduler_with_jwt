@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:calendar_scheduler/consts/colors.dart';
 import 'package:calendar_scheduler/providers/schedule_provider.dart';
 import 'package:calendar_scheduler/screens/home_screen.dart';
-import 'package:calendar_scheduler/widgets/custom_snack_bar.dart';
+import 'package:calendar_scheduler/widgets/app_snack_bar.dart';
 import 'package:calendar_scheduler/widgets/login_text_field.dart';
 
 import 'package:dio/dio.dart';
@@ -93,7 +93,10 @@ class _AuthScreenState extends State<AuthScreen> {
               // 로그인 버튼
               ElevatedButton(
                 onPressed: () => _submitAuth(
-                  () => provider.login(email: email, password: password),
+                  () => provider.login(
+                    email: email,
+                    password: password,
+                  ),
                 ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: SECONDARY_COLOR,
@@ -112,7 +115,11 @@ class _AuthScreenState extends State<AuthScreen> {
               // 회원가입 버튼
               ElevatedButton(
                 onPressed: () => _submitAuth(
-                  () => provider.login(email: email, password: password),
+                  () => provider.register(
+                    email: email,
+                    password: password,
+                  ),
+                  successMessage: 'Sign up complete! Welcome!',   // 가입 완료 알림
                 ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: LIGHT_GREY_COLOR,
@@ -145,8 +152,11 @@ class _AuthScreenState extends State<AuthScreen> {
     return true;
   }
 
-  // 로그인과 회원가입 공통 처리 함수
-  Future<void> _submitAuth(Future<void> Function() authAction) async {
+  // 로그인과 회원가입 공통 처리 함수 (성공 시 선택적 스낵바 메시지 지원)
+  Future<void> _submitAuth(
+    Future<void> Function() authAction, {
+    String? successMessage,
+  }) async {
     if (!saveAndValidateForm()) return;   // saveAndValidateForm 함수로 Form 검증
 
     String? message;   // 에러가 있을 경우 값을 이 변수에 저장
@@ -163,14 +173,15 @@ class _AuthScreenState extends State<AuthScreen> {
 
     // 에러 메시지가 있을 경우 스낵바로 알림
     if (message != null) {
-      CustomSnackBar.show(
-        context,
-        message: message,
-      );
+      AppSnackBar.showError(context, message);
     // 에러가 없을 경우 내 계정 일정을 먼저 불러온 뒤 홈 화면으로 이동
     } else {
-      await context.read<ScheduleProvider>().initSchedules();   // 홈 화면 진입 전 내 계정 일정 호출
-      if (!mounted) return;   // 비동기 작업이 끝났을 때 현재 화면이 닫혔다면 아무것도 하지 않고 종료
+      // 성공 메시지가 지정된 경우(예: 회원가입) 완료 스낵바 표시
+      if (successMessage != null) {
+        AppSnackBar.showSuccess(context, successMessage);
+      }
+
+      context.read<ScheduleProvider>().initSchedules();   // 백그라운드로 일정을 불러오기 시작한 후 홈 화면으로 즉시 이동
 
       Navigator.of(context).push(
         MaterialPageRoute(

@@ -4,7 +4,7 @@ import 'package:calendar_scheduler/consts/colors.dart';
 import 'package:calendar_scheduler/models/repeat_type.dart';
 import 'package:calendar_scheduler/models/schedule_model.dart';
 import 'package:calendar_scheduler/providers/schedule_provider.dart';
-import 'package:calendar_scheduler/widgets/custom_snack_bar.dart';
+import 'package:calendar_scheduler/widgets/app_snack_bar.dart';
 import 'package:calendar_scheduler/widgets/custom_text_field.dart';
 import 'package:calendar_scheduler/widgets/custom_time_picker.dart';
 import 'package:calendar_scheduler/widgets/loading_overlay.dart';
@@ -232,9 +232,9 @@ class _ScheduleBottomSheetState extends State<ScheduleBottomSheet> {
       // debugPrint('content : $content');   // 내용 출력
 
       if (endTime < startTime) {
-        CustomSnackBar.show(
+        AppSnackBar.showError(
           context,
-          message: 'End time must be after start time!',
+          'End time must be after start time!',
         );
 
         return;
