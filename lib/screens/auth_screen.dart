@@ -1,7 +1,13 @@
 import 'package:flutter/material.dart';
 
 import 'package:calendar_scheduler/consts/colors.dart';
+import 'package:calendar_scheduler/providers/schedule_provider.dart';
+import 'package:calendar_scheduler/screens/home_screen.dart';
+import 'package:calendar_scheduler/widgets/custom_snack_bar.dart';
 import 'package:calendar_scheduler/widgets/login_text_field.dart';
+
+import 'package:dio/dio.dart';
+import 'package:provider/provider.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -19,6 +25,8 @@ class _AuthScreenState extends State<AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final provider = context.read<ScheduleProvider>();
+
     return Scaffold(
       backgroundColor: Colors.white,   // 순백색 배경 명시
       // 깔끔한 디자인을 위한 좌, 우 패딩
@@ -81,7 +89,9 @@ class _AuthScreenState extends State<AuthScreen> {
               const SizedBox(height: 16.0),
               // 로그인 버튼
               ElevatedButton(
-                onPressed: () async {},
+                onPressed: () => _submitAuth(
+                  () => provider.login(email: email, password: password),
+                ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: SECONDARY_COLOR,
                   foregroundColor: Colors.white,
@@ -98,7 +108,9 @@ class _AuthScreenState extends State<AuthScreen> {
               ),
               // 회원가입 버튼
               ElevatedButton(
-                onPressed: () {},
+                onPressed: () => _submitAuth(
+                  () => provider.login(email: email, password: password),
+                ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: LIGHT_GREY_COLOR,
                   foregroundColor: SECONDARY_COLOR,
@@ -118,5 +130,50 @@ class _AuthScreenState extends State<AuthScreen> {
         ),
       ),
     );
+  }
+
+  bool saveAndValidateForm() {
+    // Form을 검증하는 함수 실행
+    if (!formKey.currentState!.validate()) {
+      return false;
+    }
+    // Form을 저장하는 함수 실행
+    formKey.currentState!.save();
+    return true;
+  }
+
+  // 로그인과 회원가입 공통 처리 함수
+  Future<void> _submitAuth(Future<void> Function() authAction) async {
+    if (!saveAndValidateForm()) return;   // saveAndValidateForm 함수로 Form 검증
+
+    String? message;   // 에러가 있을 경우 값을 이 변수에 저장
+
+    try {
+      await authAction();
+    } on DioException catch (e) {
+      // 에러가 있을 경우 message 변수에 저장 (메시지가 없다면 기본값 입력)
+      message = e.response?.data['message'] ?? 'An unknown error has occurred!';
+    } catch (e) {
+      message = 'An unknown error has occurred!';
+    } 
+    if (!mounted) return;   // 비동기 작업이 끝났을 때 현재 화면이 닫혔다면 아무것도 하지 않고 종료
+
+    // 에러 메시지가 있을 경우 스낵바로 알림
+    if (message != null) {
+      CustomSnackBar.show(
+        context,
+        message: message,
+      );
+    // 에러가 없을 경우 내 계정 일정을 먼저 불러온 뒤 홈 화면으로 이동
+    } else {
+      await context.read<ScheduleProvider>().initSchedules();   // 홈 화면 진입 전 내 계정 일정 호출
+      if (!mounted) return;   // 비동기 작업이 끝났을 때 현재 화면이 닫혔다면 아무것도 하지 않고 종료
+
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => const HomeScreen(),
+        ),
+      );
+    }
   }
 }
