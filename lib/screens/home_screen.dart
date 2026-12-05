@@ -4,6 +4,7 @@ import 'package:calendar_scheduler/consts/colors.dart';
 import 'package:calendar_scheduler/providers/schedule_provider.dart';
 import 'package:calendar_scheduler/screens/auth_screen.dart';
 import 'package:calendar_scheduler/utils/repeat_date_helper.dart';
+import 'package:calendar_scheduler/widgets/app_snack_bar.dart';
 import 'package:calendar_scheduler/widgets/delete_schedule_dialog.dart';
 import 'package:calendar_scheduler/widgets/home_top_bar.dart';
 import 'package:calendar_scheduler/widgets/main_calendar.dart';
@@ -86,10 +87,64 @@ class _HomeScreenState extends State<HomeScreen> {
                   builder: (_) => const ScheduleSearchSheet(),
                 );
               },
-              // 로그아웃 실행 후 로그인 화면(AuthScreen)으로 복귀
+              // 로그아웃 실행 후 안내 스낵바 표시 및 로그인 화면(AuthScreen)으로 복귀
               onLogoutPressed: () async {
+                // 로그아웃 확인 다이얼로그 표시
+                final shouldLogout = await showDialog<bool>(
+                  context: context,
+                  builder: (ctx) => AlertDialog(
+                    backgroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16.0),
+                    ),
+                    title: const Text(
+                      'Log out',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 18.0,
+                      ),
+                    ),
+                    content: Text(
+                      provider.userEmail != null
+                          ? 'Are you sure you want to log out of\n${provider.userEmail}?'
+                          : 'Are you sure you want to log out?',
+                      style: const TextStyle(
+                        color: DARK_GREY_COLOR,
+                        height: 1.4,
+                      ),
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.of(ctx).pop(false),
+                        child: const Text(
+                          'Cancel',
+                          style: TextStyle(color: DARK_GREY_COLOR),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.of(ctx).pop(true),
+                        child: const Text(
+                          'Log out',
+                          style: TextStyle(
+                            color: ERROR_COLOR,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+
+                // 사용자가 'Log out'을 눌렀을 때만 실제 로그아웃 진행
+                if (shouldLogout != true || !context.mounted) return;
+
                 await provider.logout();
                 if (!context.mounted) return;
+
+                AppSnackBar.showInfo(
+                  context,
+                  'You have been logged out!',
+                );
 
                 Navigator.of(context).pushAndRemoveUntil(
                   MaterialPageRoute(builder: (_) => const AuthScreen()),
