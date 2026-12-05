@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'package:calendar_scheduler/consts/colors.dart';
+import 'package:calendar_scheduler/widgets/login_text_field.dart';
+
 class AuthScreen extends StatefulWidget {
   const new({super.key});
 
@@ -26,21 +29,48 @@ class _AuthScreenState extends State<AuthScreen> {
                 width: MediaQuery.of(context).size.width * 0.5,
               ),
             ),
-            const SizedBox(height: 16.0),
+            const SizedBox(height: 64.0),
             // 로그인 텍스트 필드
-            TextField(),
+            LoginTextField(
+              onSaved: (String? val) {},
+              validator: (String? val) {
+                return null;
+              },
+              hintText: 'E-mail',
+            ),
             const SizedBox(height: 8.0),
             // 비밀번호 텍스트 필드
-            TextField(),
+            LoginTextField(
+              onSaved: (String? val) {},
+              validator: (String? val) {
+                return null;
+              },
+              obscureText: true,
+              hintText: 'Password',
+            ),
             const SizedBox(height: 16.0),
             // 회원가입 버튼
             ElevatedButton(
               onPressed: () {},
+              style: ElevatedButton.styleFrom(
+                backgroundColor: SECONDARY_COLOR,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadiusGeometry.circular(5.0),
+                ),
+              ),
               child: Text('Sign up'),
             ),
             // 로그인 버튼
             ElevatedButton(
               onPressed: () async {},
+              style: ElevatedButton.styleFrom(
+                backgroundColor: SECONDARY_COLOR,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadiusGeometry.circular(5.0),
+                ),
+              ),
               child: Text('Sign in')
             ),
           ],
