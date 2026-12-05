@@ -1,8 +1,8 @@
-import 'package:calendar_scheduler/repositories/auth_repository.dart';
 import 'package:flutter/material.dart';
 
 import 'package:calendar_scheduler/models/repeat_type.dart';
 import 'package:calendar_scheduler/models/schedule_model.dart';
+import 'package:calendar_scheduler/repositories/auth_repository.dart';
 import 'package:calendar_scheduler/repositories/schedule_repository.dart';
 import 'package:calendar_scheduler/utils/repeat_date_helper.dart';
 

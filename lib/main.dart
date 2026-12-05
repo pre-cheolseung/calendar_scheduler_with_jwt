@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:calendar_scheduler/providers/schedule_provider.dart';
+import 'package:calendar_scheduler/repositories/auth_repository.dart';
 import 'package:calendar_scheduler/repositories/schedule_repository.dart';
 import 'package:calendar_scheduler/screens/auth_screen.dart';
 
@@ -26,8 +27,12 @@ void main() async {
 
   await initializeDateFormatting();   // intl 패키지 초기화 (다국어화)
 
-  final repository = ScheduleRepository();
-  final scheduleProvider = ScheduleProvider(repository: repository);
+  final scheduleRepository = ScheduleRepository();
+  final authRepository = AuthRepository();
+  final scheduleProvider = ScheduleProvider(
+    authRepository: authRepository,
+    scheduleRepository: scheduleRepository,
+  );
 
   runApp(
     // Provider 하위 위젯에 제공
