@@ -4,7 +4,7 @@ import 'package:calendar_scheduler/consts/colors.dart';
 import 'package:calendar_scheduler/widgets/login_text_field.dart';
 
 class AuthScreen extends StatefulWidget {
-  const new({super.key});
+  const AuthScreen({super.key});
 
   @override
   State<AuthScreen> createState() => _AuthScreenState();
@@ -14,6 +14,7 @@ class _AuthScreenState extends State<AuthScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.white,   // 순백색 배경 명시
       // 깔끔한 디자인을 위한 좌, 우 패딩
       body: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16.0),
@@ -26,7 +27,7 @@ class _AuthScreenState extends State<AuthScreen> {
               alignment: Alignment.center,
               child: Image.asset(
                 'assets/img/logo.png',
-                width: MediaQuery.of(context).size.width * 0.5,
+                width: MediaQuery.of(context).size.width * 0.38,
               ),
             ),
             const SizedBox(height: 64.0),
@@ -49,29 +50,39 @@ class _AuthScreenState extends State<AuthScreen> {
               hintText: 'Password',
             ),
             const SizedBox(height: 16.0),
-            // 회원가입 버튼
-            ElevatedButton(
-              onPressed: () {},
-              style: ElevatedButton.styleFrom(
-                backgroundColor: SECONDARY_COLOR,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadiusGeometry.circular(5.0),
-                ),
-              ),
-              child: Text('Sign up'),
-            ),
             // 로그인 버튼
             ElevatedButton(
               onPressed: () async {},
               style: ElevatedButton.styleFrom(
                 backgroundColor: SECONDARY_COLOR,
                 foregroundColor: Colors.white,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(vertical: 14.0),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadiusGeometry.circular(5.0),
+                  borderRadius: BorderRadius.circular(12.0),
                 ),
               ),
-              child: Text('Sign in')
+              child: const Text(
+                'Sign in',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+            ),
+            // 회원가입 버튼
+            ElevatedButton(
+              onPressed: () {},
+              style: ElevatedButton.styleFrom(
+                backgroundColor: LIGHT_GREY_COLOR,
+                foregroundColor: SECONDARY_COLOR,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(vertical: 14.0),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12.0),
+                ),
+              ),
+              child: const Text(
+                'Sign up',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
             ),
           ],
         ),
