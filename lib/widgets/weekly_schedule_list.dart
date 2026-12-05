@@ -4,7 +4,7 @@ import 'package:calendar_scheduler/consts/colors.dart';
 import 'package:calendar_scheduler/models/schedule_model.dart';
 import 'package:calendar_scheduler/providers/schedule_provider.dart';
 import 'package:calendar_scheduler/utils/repeat_date_helper.dart';
-import 'package:calendar_scheduler/widgets/delete_schedule_dialog.dart';
+import 'package:calendar_scheduler/widgets/app_dialog.dart';
 import 'package:calendar_scheduler/widgets/schedule_bottom_sheet.dart';
 import 'package:calendar_scheduler/widgets/schedule_card.dart';
 
@@ -113,7 +113,16 @@ class WeeklyScheduleList extends StatelessWidget {
           return true;
         }
 
-        final result = await DeleteScheduleDialog.show(context);
+        final result = await AppDialog.showThreeOptions<String>(
+          context,
+          title: 'Delete Schedule',
+          content: 'This looks like a recurring schedule.\n'
+              'How would you like to delete it?',
+          firstOptionText: 'This only',
+          firstOptionValue: 'Single',
+          secondOptionText: 'All recurring',
+          secondOptionValue: 'All',
+        );
         if (result == null) return false;
 
         deleteAll = (result == 'All');
