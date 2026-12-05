@@ -1,3 +1,4 @@
+import 'package:calendar_scheduler/repositories/auth_repository.dart';
 import 'package:flutter/material.dart';
 
 import 'package:calendar_scheduler/models/repeat_type.dart';
@@ -8,15 +9,22 @@ import 'package:calendar_scheduler/utils/repeat_date_helper.dart';
 import 'package:uuid/uuid.dart';
 
 class ScheduleProvider extends ChangeNotifier {
-  final ScheduleRepository repository;   // API 요청 로직을 담은 클래스
+  // API 요청 로직을 담은 클래스
+  final AuthRepository authRepository;
+  final ScheduleRepository scheduleRepository;
+
+  String? accessToken;
+  String? refreshToken;
 
   DateTime selectedDate = RepeatDateHelper.normalizeDate(DateTime.now());   // 선택한 날짜
   Map<DateTime, List<ScheduleModel>> cache = {};   // 일정 정보를 저장해 둘 변수
+  
   final Set<String> _deletingIds = {};   // 현재 서버에서 삭제 진행 중인 일정 ID 목록
   final Set<String> _loadedMonths = {};   // 이미 불러온 연-월 기록 (2026-12)
 
   ScheduleProvider({
-    required this.repository,
+    required this.authRepository,
+    required this.scheduleRepository,
   }) : super() {
     _initSchedules();   // 앱 시작 시 최적화된 초기 로딩 실행
   }
@@ -34,7 +42,7 @@ class ScheduleProvider extends ChangeNotifier {
   }) async {
     // Cache 키와 100% 일치하도록 DateTime.utc로 날짜 정규화
     final targetDate = RepeatDateHelper.normalizeDate(date);
-    final resp = await repository.getSchedules(date: targetDate);   // API 요청
+    final resp = await scheduleRepository.getSchedules(date: targetDate);   // API 요청
 
     // 삭제 진행 중인 일정이 서버 응답에 섞여 와도 화면에 다시 나타나지 않게 차단
     final filtered = resp.where((e) => !_deletingIds.contains(e.id)).toList();
@@ -86,7 +94,7 @@ class ScheduleProvider extends ChangeNotifier {
 
       await Future.wait(
         chunk.map((date) async {
-          final resp = await repository.getSchedules(date: date);   // API 요청
+          final resp = await scheduleRepository.getSchedules(date: date);   // API 요청
           // 삭제 진행 중인 일정이 서버 응답에 섞여 와도 화면에 다시 나타나지 않게 차단
           final filtered = resp.where((e) => !_deletingIds.contains(e.id)).toList();
           final sorted = RepeatDateHelper.sortSchedules(filtered);   // 시작 시간순(같으면 종료 시간순)으로 정렬
@@ -130,7 +138,7 @@ class ScheduleProvider extends ChangeNotifier {
 
     try {
       final savedSchedule =
-        await repository.createSchedule(schedule: schedule.copyWith(date: targetDate));   // API 요청
+        await scheduleRepository.createSchedule(schedule: schedule.copyWith(date: targetDate));   // API 요청
       // debugPrint('Server response complete! Issued ID: $savedSchedule');
 
       // 서버 응답 기반으로 캐시 업데이트
@@ -213,7 +221,7 @@ class ScheduleProvider extends ChangeNotifier {
       await Future.wait(
         chunk.map((item) async {
           try {
-            final savedId = await repository.createSchedule(
+            final savedId = await scheduleRepository.createSchedule(
               schedule: item.tempSchedule,
             );
             // 발급받은 진짜 ID로 교체
@@ -267,8 +275,8 @@ class ScheduleProvider extends ChangeNotifier {
     try {
       // 서버에 새 일정 생성 후 기존 일정 삭제
       final savedId = 
-        await repository.createSchedule(schedule: newSchedule.copyWith(date: targetDate));   // API 요청
-        await repository.deleteSchedule(id: oldSchedule.id);   // API 요청
+        await scheduleRepository.createSchedule(schedule: newSchedule.copyWith(date: targetDate));   // API 요청
+        await scheduleRepository.deleteSchedule(id: oldSchedule.id);   // API 요청
 
       // 서버에서 발급받은 진짜 ID로 캐시 갱신
       cache.update(
@@ -324,7 +332,7 @@ class ScheduleProvider extends ChangeNotifier {
     notifyListeners();   // 캐시 업데이트 반영
 
     try {
-      await repository.deleteSchedule(id: id);   // API 요청
+      await scheduleRepository.deleteSchedule(id: id);   // API 요청
     } catch (e) {
       if (targetSchedule != null) {
         cache.update(
@@ -403,7 +411,7 @@ class ScheduleProvider extends ChangeNotifier {
       await Future.wait(
         chunk.map((item) async {
           try {
-            await repository.deleteSchedule(id: item.id);
+            await scheduleRepository.deleteSchedule(id: item.id);
           } catch (e) {
             final normalizedDate = RepeatDateHelper.normalizeDate(item.date);
             cache.update(
