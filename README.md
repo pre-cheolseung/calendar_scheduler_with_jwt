@@ -53,6 +53,8 @@ An app for saving and viewing schedules by date and time.
 
 ## Features
 
+- Sign up and log in
+  - JWT
 - Click the Add Schedule button to open a new schedule form
 - Create a new event by entering event information in the new form
   - Time selection popup
@@ -70,6 +72,8 @@ An app for saving and viewing schedules by date and time.
 
 ## 기능
 
+- 회원가입 및 로그인
+  - JWT
 - 일정 추가 버튼을 누르면 새로운 일정 폼 실행
 - 새로운 일정 폼에 일정 정보를 입력해서 새로운 일정 생성
   - 시간 선택 팝업
