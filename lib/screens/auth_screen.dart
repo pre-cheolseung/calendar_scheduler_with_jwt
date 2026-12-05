@@ -22,6 +22,7 @@ class _AuthScreenState extends State<AuthScreen> {
   GlobalKey<FormState> formKey = GlobalKey<FormState>();
   String email = '';   // Form을 저장했을 때 이메일을 저장할 프로퍼티
   String password = '';   // Form을 저장했을 때 비밀번호를 저장할 프로퍼티
+  final bool _isRegister = false;   // 회원가입 여부 구분용 변수
 
   @override
   Widget build(BuildContext context) {
@@ -79,8 +80,8 @@ class _AuthScreenState extends State<AuthScreen> {
                   if (value == null || value.trim().isEmpty) {
                     return 'Please enter your password!';
                   }
-                  // 입력된 비밀번호가 4~8자리 사이인지 확인
-                  if (value.length < 4 || value.length > 8) {
+                  // 회원가입(Sign up)일 때만 입력된 비밀번호가 4~8자리 사이인지 확인
+                  if (_isRegister && (value.length < 4 || value.length > 8)) {
                     return 'Please enter a password 4~8 characters!';
                   }
                   return null;   // 입력 값에 문제가 없다면 null 반환
@@ -119,6 +120,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     email: email,
                     password: password,
                   ),
+                  isRegister: true,
                   successMessage: 'Sign up complete! Welcome!',   // 가입 완료 알림
                 ),
                 style: ElevatedButton.styleFrom(
@@ -155,6 +157,7 @@ class _AuthScreenState extends State<AuthScreen> {
   // 로그인과 회원가입 공통 처리 함수 (성공 시 선택적 스낵바 메시지 지원)
   Future<void> _submitAuth(
     Future<void> Function() authAction, {
+      bool isRegister = false,   // 기본값은 false(Log in)
     String? successMessage,
   }) async {
     if (!saveAndValidateForm()) return;   // saveAndValidateForm 함수로 Form 검증
@@ -176,12 +179,22 @@ class _AuthScreenState extends State<AuthScreen> {
       AppSnackBar.showError(context, message);
     // 에러가 없을 경우 내 계정 일정을 먼저 불러온 뒤 홈 화면으로 이동
     } else {
-      // 성공 메시지가 지정된 경우(예: 회원가입) 완료 스낵바 표시
+      // 성공 메시지가 지정된 경우 완료 스낵바 표시
       if (successMessage != null) {
         AppSnackBar.showSuccess(context, successMessage);
+      // 로그인 성공 시 이전에 떠 있던 에러 스낵바 즉시 제거
+      } else {
+        AppSnackBar.hide(context);
       }
 
-      context.read<ScheduleProvider>().initSchedules();   // 백그라운드로 일정을 불러오기 시작한 후 홈 화면으로 즉시 이동
+      final provider = context.read<ScheduleProvider>();
+
+      // 오늘 하루 일정만 먼저 받아온 뒤 완성된 홈 화면으로 이동
+      await provider.initTodaySchedule();
+      if (!mounted) return;
+
+      // 나머지 이번 달 달력 마커는 기다리지 않고 백그라운드에서 빠르게 로딩
+      provider.getSchedulesForMonth(provider.selectedDate);
 
       Navigator.of(context).push(
         MaterialPageRoute(

@@ -112,12 +112,10 @@ class ScheduleProvider extends ChangeNotifier {
     }
   }
 
-  // 로그인 성공 후 HomeScreen 진입 시 호출할 초기 일정 로딩 함수
-  // 앱 시작 시 오늘 일정을 최우선으로 띄우고, 나머지 날짜는 백그라운드 로딩
-  Future<void> initSchedules() async {
+  // 오늘 일정만 최우선으로 즉시 로딩
+  Future<void> initTodaySchedule() async {
     selectedDate = RepeatDateHelper.normalizeDate(DateTime.now());   // 로그인 시점의 오늘 날짜로 확정
     await getSchedules(date: selectedDate);   // 오늘 일정 최우선 로딩
-    await getSchedulesForMonth(selectedDate);   // 이번 달 나머지 마커 로딩
   }
 
   // 날짜별 일정을 불러오는 함수
@@ -171,7 +169,7 @@ class ScheduleProvider extends ChangeNotifier {
     }
 
     // 5일씩 묶어서 병렬 조회 (로컬 서버 부하 방지) + 묶음마다 마커 점진적 표시
-    const chunkSize = 5;
+    const chunkSize = 10;
 
     for (int i = 0; i < daysToFetch.length; i += chunkSize) {
       final chunk = daysToFetch.sublist(

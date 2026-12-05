@@ -103,4 +103,10 @@ class AppSnackBar {
       ),
     );
   }
+
+  // 현재 떠 있는 스낵바 즉시 닫기
+  static void hide(BuildContext context) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+  }
 }
