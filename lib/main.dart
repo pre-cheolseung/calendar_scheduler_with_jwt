@@ -35,7 +35,7 @@ void main() async {
       create: (_) => scheduleProvider,
       child: MaterialApp(
         debugShowCheckedModeBanner: false,   // 우측 상단 DEBUG 빨간색 배너 삭제
-        home: AuthScreen(),
+        home: AuthScreen(),   // 초기 화면 AuthScreen
       ),
     ),
   );

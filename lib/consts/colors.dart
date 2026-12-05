@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
 const PRIMARY_COLOR = Color(0xFF8B62D6);   // 메인 컬러 : 차분하고 따뜻한 미디엄 웜 퍼플
-// const PRIMARY_COLOR = Color(0xFFA685E2);   // 메인 컬러 : 감성적이고 포근한 느낌의 라이트 퍼플
+const SECONDARY_COLOR = Color(0xFF5E35B1);   // 서브 컬러 : 포커스·강조용 딥 바이올렛
+const ERROR_COLOR = Color(0xFFFF3B30);   // 에러 색상 : iOS 표준 시스템 레드
 
 // 서브 컬러 : 퍼플과 자연스럽게 어우러지는 웜 그레이 톤
 const LIGHT_GREY_COLOR = Color(0xFFF3F0F7);   // 아주 연한 라벤더 그레이 (배경, 카드용)
