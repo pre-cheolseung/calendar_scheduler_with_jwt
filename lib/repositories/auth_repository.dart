@@ -33,8 +33,10 @@ class AuthRepository {
     );
 
     // record 타입으로 토큰을 반환
-    return(refreshToken: result.data['refreshToken'] as String, 
-        accessToken: result.data['accessToken'] as String);
+    return(
+      refreshToken: result.data['refreshToken'] as String, 
+      accessToken: result.data['accessToken'] as String
+    );
   }
 
   // 회원가입 로직
@@ -52,7 +54,29 @@ class AuthRepository {
     );
 
     // record 타입으로 토큰을 반환
-    return(refreshToken: result.data['refreshToken'] as String, 
-        accessToken: result.data['accessToken'] as String);
+    return(
+      refreshToken: result.data['refreshToken'] as String, 
+      accessToken: result.data['accessToken'] as String
+    );
+  }
+
+  // 한 번의 요청으로 새 RefreshToken과 AccessToken을 동시에 발급
+  Future<({String refreshToken, String accessToken})> rotateTokens({
+    required String refreshToken,
+  }) async {
+    // 리프레시 토큰을 헤더에 담아서 리프레시 토큰 재발급 URL에 요청
+    final result = await _dio.post(
+      '$_targetUrl/token/refresh',
+      options: Options(
+        headers: {
+          'authorization': 'Bearer $refreshToken',
+        },
+      ),
+    );
+
+    return (
+      refreshToken: result.data['refreshToken'] as String,
+      accessToken: result.data['accessToken'] as String,
+    );
   }
 }
