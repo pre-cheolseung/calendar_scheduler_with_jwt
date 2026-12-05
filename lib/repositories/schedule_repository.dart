@@ -5,7 +5,7 @@ import 'package:calendar_scheduler/models/schedule_model.dart';
 import 'package:dio/dio.dart';
 
 class ScheduleRepository {
-  final _dio = Dio();
+  final _dio = Dio();   // Dio 인스턴스 생성
   //* Emulator *//
   // Android에서는 10.0.2.2가 localhost에 해당
   // final _targetUrl = 'http://${Platform.isAndroid ? '10.0.2.2' : 'localhost'}:3000/schedule';
