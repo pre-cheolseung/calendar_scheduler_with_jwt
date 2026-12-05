@@ -100,8 +100,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     title: const Text(
                       'Log out',
                       style: TextStyle(
-                        fontWeight: FontWeight.bold,
                         fontSize: 18.0,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
                     content: Text(

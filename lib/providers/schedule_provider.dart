@@ -40,8 +40,9 @@ class ScheduleProvider extends ChangeNotifier {
   Future<void> updateToken({
     String? refreshToken,
     String? accessToken,
+    bool isAutoLogin = true,   // 자동 로그인 여부
   }) async {
-    // 토큰 업데이트 시 메모리 변수부터 즉시 업데이트
+    // 메모리 변수부터 즉시 업데이트 (타이밍 오류 원천 차단)
     if (refreshToken != null) {
       this.refreshToken = refreshToken;
     }
@@ -49,12 +50,22 @@ class ScheduleProvider extends ChangeNotifier {
       this.accessToken = accessToken;
     }
 
-    // 업데이트 후 기기 보안 저장소에 영구 저장
+    // 자동 로그인 여부에 따라 기기 보안 저장소에 저장 또는 삭제
     if (refreshToken != null) {
-      await storage.write(key: _refreshTokenKey, value: refreshToken);
+      if (isAutoLogin) {
+        await storage.write(key: _refreshTokenKey, value: refreshToken);
+      } else {
+        await storage.delete(key: _refreshTokenKey);
+      }
     }
+
+    // 메모리 변수 업데이트 후 기기 보안 저장소에 영구 저장
     if (accessToken != null) {
-      await storage.write(key: _accessTokenKey, value: accessToken);
+      if (isAutoLogin) {
+        await storage.write(key: _accessTokenKey, value: accessToken);
+      } else {
+        await storage.delete(key: _accessTokenKey);
+      }
     }
 
     notifyListeners();   // 리슨하는 위젯들 업데이트 (HomeScreen 위젯의 build 함수 재실행)
@@ -65,6 +76,7 @@ class ScheduleProvider extends ChangeNotifier {
     required String email,
     required String password,
     bool rememberEmail = true,
+    bool isAutoLogin = true,
   }) async {
     // AuthRepository에 미리 구현해 둔 login 함수 실행
     final resp = await authRepository.login(
@@ -83,6 +95,7 @@ class ScheduleProvider extends ChangeNotifier {
     await updateToken(
       refreshToken: resp.refreshToken,
       accessToken: resp.accessToken,
+      isAutoLogin: isAutoLogin,
     );
   }
 
@@ -91,6 +104,7 @@ class ScheduleProvider extends ChangeNotifier {
     required String email,
     required String password,
     bool rememberEmail = true,
+    bool isAutoLogin = true,
   }) async {
     // AuthRepository에 미리 구현해 둔 register 함수 실행
     final resp = await authRepository.register(
@@ -109,6 +123,7 @@ class ScheduleProvider extends ChangeNotifier {
     await updateToken(
       refreshToken: resp.refreshToken,
       accessToken: resp.accessToken,
+      isAutoLogin: isAutoLogin,
     );
   }
 

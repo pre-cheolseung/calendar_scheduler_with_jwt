@@ -23,8 +23,9 @@ class _AuthScreenState extends State<AuthScreen> {
   final TextEditingController _emailController = TextEditingController();   // 이메일 저장 컨트롤러
   String email = '';   // Form을 저장했을 때 이메일을 저장할 프로퍼티
   String password = '';   // Form을 저장했을 때 비밀번호를 저장할 프로퍼티
-  final bool _isRegister = false;   // 회원가입 여부 구분용 변수
+  bool _isRegister = false;   // 회원가입 여부 구분용 변수
   bool _rememberEmail = true;   // 이메일 저장 체크 상태 (Default: 켜짐)
+  bool _autoLogin = true;   // 자동 로그인 체크 상태 (Default: 켜짐)
 
   @override
   void initState() {
@@ -115,39 +116,29 @@ class _AuthScreenState extends State<AuthScreen> {
                 textInputAction: TextInputAction.done,   // 키보드 우측 하단 '완료' 표시
               ),
               const SizedBox(height: 8.0),
-              // 이메일 저장 체크박스 (글자를 눌러도 체크 토글 가능)
+              // 체크박스 (글자를 눌러도 체크 토글 가능)
               GestureDetector(
+                behavior: HitTestBehavior.opaque,   // 좀 더 넓은 터치 영역
                 onTap: () {
                   setState(() {
                     _rememberEmail = !_rememberEmail;
                   });
                 },
                 child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    SizedBox(
-                      width: 24.0,
-                      height: 24.0,
-                      child: Checkbox(
-                        value: _rememberEmail,
-                        activeColor: SECONDARY_COLOR,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(4.0),
-                        ),
-                        onChanged: (value) {
-                          setState(() {
-                            _rememberEmail = value ?? false;
-                          });
-                        },
-                      ),
+                    // 이메일 저장
+                    _CheckOption(
+                      label: 'Remember email',
+                      value: _rememberEmail,
+                      onChanged: (val) => setState(() => _rememberEmail = val),
                     ),
-                    const SizedBox(width: 6.0),
-                    const Text(
-                      'Remember E-mail',
-                      style: TextStyle(
-                        color: DARK_GREY_COLOR,
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w500,
-                      ),
+                    const SizedBox(width: 16.0),
+                    // 자동 로그인
+                    _CheckOption(
+                      label: 'Auto login',
+                      value: _autoLogin,
+                      onChanged: (val) => setState(() => _autoLogin = val),
                     ),
                   ],
                 ),
@@ -160,6 +151,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     email: email,
                     password: password,
                     rememberEmail: _rememberEmail,
+                    isAutoLogin: _autoLogin,
                   ),
                 ),
                 style: ElevatedButton.styleFrom(
@@ -183,6 +175,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     email: email,
                     password: password,
                     rememberEmail: _rememberEmail,
+                    isAutoLogin: _autoLogin,
                   ),
                   isRegister: true,
                   successMessage: 'Sign up complete! Welcome!',   // 가입 완료 알림
@@ -221,9 +214,11 @@ class _AuthScreenState extends State<AuthScreen> {
   // 로그인과 회원가입 공통 처리 함수 (성공 시 선택적 스낵바 메시지 지원)
   Future<void> _submitAuth(
     Future<void> Function() authAction, {
-      bool isRegister = false,   // 기본값은 false(Log in)
+    bool isRegister = false,   // 기본값은 false(Log in)
     String? successMessage,
   }) async {
+    _isRegister = isRegister;
+    
     if (!saveAndValidateForm()) return;   // saveAndValidateForm 함수로 Form 검증
 
     String? message;   // 에러가 있을 경우 값을 이 변수에 저장
@@ -266,5 +261,49 @@ class _AuthScreenState extends State<AuthScreen> {
         ),
       );
     }
+  }
+}
+
+class _CheckOption extends StatelessWidget {
+  final String label;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  const _CheckOption({
+    required this.label,
+    required this.value,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () => onChanged(!value),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 24.0,
+            height: 24.0,
+            child: Checkbox(
+              value: value,
+              activeColor: SECONDARY_COLOR,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(4.0),
+              ),
+              onChanged: (val) => onChanged(val ?? false),
+            ),
+          ),
+          const SizedBox(width: 6.0),
+          Text(
+            label,
+            style: const TextStyle(
+              color: DARK_GREY_COLOR,
+              fontSize: 13.5,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
