@@ -19,10 +19,33 @@ class AuthScreen extends StatefulWidget {
 class _AuthScreenState extends State<AuthScreen> {
   // Form을 제어할 때 사용되는 GlobalKey
   // 제어하고 싶은 Form의 key 매개변수에 입력
-  GlobalKey<FormState> formKey = GlobalKey<FormState>();
+  final GlobalKey<FormState> formKey = GlobalKey();
+  final TextEditingController _emailController = TextEditingController();   // 이메일 저장 컨트롤러
   String email = '';   // Form을 저장했을 때 이메일을 저장할 프로퍼티
   String password = '';   // Form을 저장했을 때 비밀번호를 저장할 프로퍼티
   final bool _isRegister = false;   // 회원가입 여부 구분용 변수
+  bool _rememberEmail = true;   // 이메일 저장 체크 상태 (Default: 켜짐)
+
+  @override
+  void initState() {
+    super.initState();
+
+    _loadSavedEmail();   // 화면 시작 시 저장된 이메일 호출
+  }
+
+  Future<void> _loadSavedEmail() async {
+    final savedEmail = await context.read<ScheduleProvider>().getSavedEmail();
+    if (savedEmail != null && mounted) {
+      _emailController.text = savedEmail;
+    }
+  }
+
+  @override
+  void dispose() {
+    _emailController.dispose();   // 메모리 누수 방지
+
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -50,6 +73,7 @@ class _AuthScreenState extends State<AuthScreen> {
               const SizedBox(height: 64.0),
               // 로그인 텍스트 필드
               LoginTextField(
+                controller: _emailController,   // 저장된 이메일 자동 채움
                 onSaved: (String? value) {
                   email = value!.trim();   // 앞뒤 공백 제거 후 저장
                 },
@@ -90,6 +114,44 @@ class _AuthScreenState extends State<AuthScreen> {
                 hintText: 'Password',
                 textInputAction: TextInputAction.done,   // 키보드 우측 하단 '완료' 표시
               ),
+              const SizedBox(height: 8.0),
+              // 이메일 저장 체크박스 (글자를 눌러도 체크 토글 가능)
+              GestureDetector(
+                onTap: () {
+                  setState(() {
+                    _rememberEmail = !_rememberEmail;
+                  });
+                },
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 24.0,
+                      height: 24.0,
+                      child: Checkbox(
+                        value: _rememberEmail,
+                        activeColor: SECONDARY_COLOR,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(4.0),
+                        ),
+                        onChanged: (value) {
+                          setState(() {
+                            _rememberEmail = value ?? false;
+                          });
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 6.0),
+                    const Text(
+                      'Remember E-mail',
+                      style: TextStyle(
+                        color: DARK_GREY_COLOR,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
               const SizedBox(height: 16.0),
               // 로그인 버튼
               ElevatedButton(
@@ -97,6 +159,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   () => provider.login(
                     email: email,
                     password: password,
+                    rememberEmail: _rememberEmail,
                   ),
                 ),
                 style: ElevatedButton.styleFrom(
@@ -119,6 +182,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   () => provider.register(
                     email: email,
                     password: password,
+                    rememberEmail: _rememberEmail,
                   ),
                   isRegister: true,
                   successMessage: 'Sign up complete! Welcome!',   // 가입 완료 알림

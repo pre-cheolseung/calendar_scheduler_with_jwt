@@ -17,6 +17,9 @@ class ScheduleProvider extends ChangeNotifier {
 
   static const _refreshTokenKey = 'REFRESH_TOKEN';
   static const _accessTokenKey = 'ACCESS_TOKEN';
+  static const _savedEmailKey = 'SAVED_EMAIL';   // 이메일 저장용 키
+
+  String? userEmail;   // 현재 로그인한 사용자 이메일 (필요 시 화면 표시용)
 
   String? accessToken;
   String? refreshToken;
@@ -61,12 +64,20 @@ class ScheduleProvider extends ChangeNotifier {
   Future<void> login({
     required String email,
     required String password,
+    bool rememberEmail = true,
   }) async {
     // AuthRepository에 미리 구현해 둔 login 함수 실행
     final resp = await authRepository.login(
       email: email,
       password: password,
     );
+
+    userEmail = email;
+    if (rememberEmail) {
+      await storage.write(key: _savedEmailKey, value: email);   // 이메일 영구 저장
+    } else {
+      await storage.delete(key: _savedEmailKey);   // 체크 해제 시 저장된 이메일 삭제
+    }
 
     // 반환받은 토큰을 기반으로 토큰 프로퍼티를 업데이트
     await updateToken(
@@ -79,12 +90,20 @@ class ScheduleProvider extends ChangeNotifier {
   Future<void> register({
     required String email,
     required String password,
+    bool rememberEmail = true,
   }) async {
     // AuthRepository에 미리 구현해 둔 register 함수 실행
     final resp = await authRepository.register(
       email: email,
       password: password,
     );
+
+    userEmail = email;
+    if (rememberEmail) {
+      await storage.write(key: _savedEmailKey, value: email);   // 이메일 영구 저장
+    } else {
+      await storage.delete(key: _savedEmailKey);   // 체크 해제 시 저장된 이메일 삭제
+    }
 
     // 반환받은 토큰을 기반으로 토큰 프로퍼티를 업데이트
     await updateToken(
@@ -109,10 +128,28 @@ class ScheduleProvider extends ChangeNotifier {
     notifyListeners();   // 리슨하는 위젯들 업데이트 (HomeScreen 위젯의 build 함수 재실행)
   }
 
+  // 토큰 재발급 (authRepository.rotateTokens 활용)
+  Future<void> rotateToken({
+    required bool isRefreshToken,
+  }) async {
+    if (refreshToken == null) return;
+
+    final tokens = await authRepository.rotateTokens(
+      refreshToken: refreshToken!,
+    );
+
+    if (isRefreshToken) {
+      updateToken(refreshToken: tokens.refreshToken);   // isRefreshToken이 true일 경우 refreshToken 재발급
+    } else {
+      updateToken(accessToken: tokens.accessToken);   // isRefreshToken이 false일 경우 accessToken 재발급
+    }
+  }
+
+
   // 앱 시작 시 자동 로그인 시도 (성공 시 true, 실패 시 false 반환)
   Future<bool> autoLogin() async {
     final savedRefreshToken = await storage.read(key: _refreshTokenKey);
-    debugPrint('Saved refresh token for auto login: $savedRefreshToken');   // 저장 여부 확인
+    // debugPrint('Saved refresh token for auto login: $savedRefreshToken');   // 저장 여부 확인
     if (savedRefreshToken == null) return false;
 
     try {
@@ -130,28 +167,16 @@ class ScheduleProvider extends ChangeNotifier {
       await initTodaySchedule();
       return true;
     } catch (e) {
-      debugPrint('Causes of auto login failure: $e');   // 정확한 에러 원인 출력
+      // debugPrint('Causes of auto login failure: $e');   // 정확한 에러 원인 출력
       // 리프레시 토큰마저 만료된 경우 저장소 정리 후 로그인 화면으로 유도
       await logout();
       return false;
     }
   }
 
-  // 토큰 재발급 (authRepository.rotateTokens 활용)
-  Future<void> rotateToken({
-    required bool isRefreshToken,
-  }) async {
-    if (refreshToken == null) return;
-
-    final tokens = await authRepository.rotateTokens(
-      refreshToken: refreshToken!,
-    );
-
-    if (isRefreshToken) {
-      updateToken(refreshToken: tokens.refreshToken);   // isRefreshToken이 true일 경우 refreshToken 재발급
-    } else {
-      updateToken(accessToken: tokens.accessToken);   // isRefreshToken이 false일 경우 accessToken 재발급
-    }
+  // 저장된 이메일 불러오기 (AuthScreen에서 사용)
+  Future<String?> getSavedEmail() async {
+    return await storage.read(key: _savedEmailKey);
   }
 
   // 오늘 일정만 최우선으로 즉시 로딩
