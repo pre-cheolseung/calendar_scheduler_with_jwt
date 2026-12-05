@@ -41,6 +41,7 @@ An app for saving and viewing schedules by date and time.
 - dio: ^5.11.1
 - drift: ^2.35.4
 - drift_flutter: ^0.3.1
+- flutter_secure_storage: ^11.2.0
 - get_it: ^9.3.0
 - intl: ^0.20.3
 - path: ^1.9.1
@@ -50,6 +51,7 @@ An app for saving and viewing schedules by date and time.
 - uuid: ^4.6.0
 - build_runner: ^2.17.1
 - drift_dev: ^2.35.3
+- flutter_lints: ^6.0.0
 
 ## Features
 
