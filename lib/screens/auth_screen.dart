@@ -33,20 +33,37 @@ class _AuthScreenState extends State<AuthScreen> {
             const SizedBox(height: 64.0),
             // 로그인 텍스트 필드
             LoginTextField(
-              onSaved: (String? val) {},
-              validator: (String? val) {
-                return null;
+              onSaved: (String? value) {},
+              // Form의 validator 함수를 실행하면 입력 값을 확인
+              validator: (String? value) {
+                // 이메일이 입력되지 않았다면 에러 메시지를 반환
+                if (value == null || value.trim().isEmpty) {
+                  return 'Please enter your e-mail!';
+                }
+                // 정규표현식을 이용해 앞뒤 공백을 제거(trim)한 상태로 이메일 형식 확인
+                if (!RegExp(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$',).hasMatch(value.trim())) {
+                  return 'Please enter a valid e-mail format!';
+                }
+                return null;   // 입력 값에 문제가 없다면 null 반환
               },
               hintText: 'E-mail',
             ),
             const SizedBox(height: 8.0),
             // 비밀번호 텍스트 필드
             LoginTextField(
-              onSaved: (String? val) {},
-              validator: (String? val) {
-                return null;
+              onSaved: (String? value) {},
+              validator: (String? value) {
+                // 비밀번호이 입력되지 않았다면 에러 메시지를 반환
+                if (value == null || value.trim().isEmpty) {
+                  return 'Please enter your password!';
+                }
+                // 입력된 비밀번호가 4~8자리 사이인지 확인
+                if (value.length < 4 || value.length > 8) {
+                  return 'Please enter a password 4~8 characters';
+                }
+                return null;   // 입력 값에 문제가 없다면 null 반환
               },
-              obscureText: true,
+              obscureText: true,   // 텍스트 필드에 입력된 값이 true일 경우 보이지 않도록 설정
               hintText: 'Password',
             ),
             const SizedBox(height: 16.0),
