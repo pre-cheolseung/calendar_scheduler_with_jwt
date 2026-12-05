@@ -11,6 +11,7 @@ class HomeTopBar extends StatelessWidget {
   final VoidCallback onTodayPressed;
   final VoidCallback onFormatToggled;   // 모드 전환 버튼 콜백
   final VoidCallback onSearchPressed;
+  final VoidCallback onLogoutPressed;   // 로그아웃 콜백
 
   const HomeTopBar({
     super.key,
@@ -20,6 +21,7 @@ class HomeTopBar extends StatelessWidget {
     required this.onTodayPressed,
     required this.onFormatToggled,
     required this.onSearchPressed,
+    required this.onLogoutPressed,
   });
 
   @override
@@ -104,7 +106,7 @@ class HomeTopBar extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 4.0),
-          // 우측 일정 검색 버튼
+          // 일정 검색 버튼
           IconButton(
             onPressed: onSearchPressed,
             icon: const Icon(
@@ -112,6 +114,16 @@ class HomeTopBar extends StatelessWidget {
               color: Colors.black87
             ),
             tooltip: 'Search schedules',
+          ),
+          // 로그아웃 버튼
+          IconButton(
+            onPressed: onLogoutPressed,
+            visualDensity: VisualDensity.compact,
+            icon: const Icon(
+              Icons.logout,
+              color: DARK_GREY_COLOR,
+            ),
+            tooltip: 'Log out',
           ),
         ],
       ),

@@ -85,6 +85,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   builder: (_) => const ScheduleSearchSheet(),
                 );
               },
+              // 로그아웃 실행 후 로그인 화면(AuthScreen)으로 복귀
+              onLogoutPressed: () {
+                provider.logout();
+                Navigator.of(context).pop();
+              },
             ),
             // 달력 위젯 (일정이 있는 날짜에 마커 점 표시 + 월간 5줄 및 주간 1줄 전환 지원)
             MainCalendar(

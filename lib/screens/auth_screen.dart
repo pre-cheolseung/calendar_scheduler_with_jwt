@@ -102,7 +102,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   ),
                 ),
                 child: const Text(
-                  'Sign in',
+                  'Log in',
                   style: TextStyle(fontWeight: FontWeight.bold),
                 ),
               ),
