@@ -18,19 +18,102 @@ class ScheduleProvider extends ChangeNotifier {
 
   DateTime selectedDate = RepeatDateHelper.normalizeDate(DateTime.now());   // 선택한 날짜
   Map<DateTime, List<ScheduleModel>> cache = {};   // 일정 정보를 저장해 둘 변수
-  
+
   final Set<String> _deletingIds = {};   // 현재 서버에서 삭제 진행 중인 일정 ID 목록
   final Set<String> _loadedMonths = {};   // 이미 불러온 연-월 기록 (2026-12)
 
+  // 생성자 (로그인 전이므로 초기 일정 조회 호출 제외)
   ScheduleProvider({
     required this.authRepository,
     required this.scheduleRepository,
-  }) : super() {
-    _initSchedules();   // 앱 시작 시 최적화된 초기 로딩 실행
+  }) : super();
+
+  // 공개(Public) 인증 메서드 먼저 배치
+  void updateToken({
+    String? refreshToken,
+    String? accessToken,
+  }) {
+    // refreshToken이 입력됐을 경우 업데이트
+    if (refreshToken != null) {
+      this.refreshToken = refreshToken;
+    }
+
+    // accessToken이 입력됐을 경우 업데이트
+    if (accessToken != null) {
+      this.accessToken = accessToken;
+    }
+
+    notifyListeners();   // 리슨하는 위젯들 업데이트 (HomeScreen 위젯의 build 함수 재실행)
   }
 
+  // 로그인
+  Future<void> login({
+    required String email,
+    required String password,
+  }) async {
+    // AuthRepository에 미리 구현해 둔 login 함수 실행
+    final resp = await authRepository.login(
+      email: email,
+      password: password,
+    );
+
+    // 반환받은 토큰을 기반으로 토큰 프로퍼티를 업데이트
+    updateToken(
+      refreshToken: resp.refreshToken,
+      accessToken: resp.accessToken,
+    );
+  }
+
+  // 회원가입
+  Future<void> register({
+    required String email,
+    required String password,
+  }) async {
+    // AuthRepository에 미리 구현해 둔 register 함수 실행
+    final resp = await authRepository.register(
+      email: email,
+      password: password,
+    );
+
+    // 반환받은 토큰을 기반으로 토큰 프로퍼티를 업데이트
+    updateToken(
+      refreshToken: resp.refreshToken,
+      accessToken: resp.accessToken,
+    );
+  }
+
+  // 로그아웃 (토큰 및 캐시 초기화)
+  void logout() {
+    // refreshToken과 accessToken을 null로 업데이트해서 로그아웃 상태로 전환
+    refreshToken = null;
+    accessToken = null;
+    // 로그아웃과 동시에 불러온 연-월 기록을 포함한 일정 정보 캐시도 모두 삭제
+    cache.clear();
+    _loadedMonths.clear();
+
+    notifyListeners();   // 리슨하는 위젯들 업데이트 (HomeScreen 위젯의 build 함수 재실행)
+  }
+
+  // 토큰 재발급 (authRepository.rotateTokens 활용)
+  Future<void> rotateToken({
+    required bool isRefreshToken,
+  }) async {
+    if (refreshToken == null) return;
+
+    final tokens = await authRepository.rotateTokens(
+      refreshToken: refreshToken!,
+    );
+
+    if (isRefreshToken) {
+      updateToken(refreshToken: tokens.refreshToken);   // isRefreshToken이 true일 경우 refreshToken 재발급
+    } else {
+      updateToken(accessToken: tokens.accessToken);   // isRefreshToken이 false일 경우 accessToken 재발급
+    }
+  }
+
+  // 로그인 성공 후 HomeScreen 진입 시 호출할 초기 일정 로딩 함수
   // 앱 시작 시 오늘 일정을 최우선으로 띄우고, 나머지 날짜는 백그라운드 로딩
-  Future<void> _initSchedules() async {
+  Future<void> initSchedules() async {
     await getSchedules(date: selectedDate);   // 오늘 일정 0.05초 만에 즉시 표시
     await getSchedulesForMonth(selectedDate);   // 나머지 이번 달 마커는 뒤에서 채움
   }
