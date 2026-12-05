@@ -65,6 +65,8 @@ class _AuthScreenState extends State<AuthScreen> {
                   return null;   // 입력 값에 문제가 없다면 null 반환
                 },
                 hintText: 'E-mail',
+                keyboardType: TextInputType.emailAddress,   // 이메일 전용 키보드
+                textInputAction: TextInputAction.next,   // 키보드 우측 하단 '다음' 표시
               ),
               const SizedBox(height: 8.0),
               // 비밀번호 텍스트 필드
@@ -85,6 +87,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 },
                 obscureText: true,   // 텍스트 필드에 입력된 값이 true일 경우 보이지 않도록 설정
                 hintText: 'Password',
+                textInputAction: TextInputAction.done,   // 키보드 우측 하단 '완료' 표시
               ),
               const SizedBox(height: 16.0),
               // 로그인 버튼
