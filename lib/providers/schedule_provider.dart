@@ -82,7 +82,7 @@ class ScheduleProvider extends ChangeNotifier {
     );
   }
 
-  // 로그아웃 (토큰 및 캐시 초기화)
+  // 로그아웃 (토큰, 캐시, 선택 날짜 초기화)
   void logout() {
     // refreshToken과 accessToken을 null로 업데이트해서 로그아웃 상태로 전환
     refreshToken = null;
@@ -90,6 +90,7 @@ class ScheduleProvider extends ChangeNotifier {
     // 로그아웃과 동시에 불러온 연-월 기록을 포함한 일정 정보 캐시도 모두 삭제
     cache.clear();
     _loadedMonths.clear();
+    selectedDate = RepeatDateHelper.normalizeDate(DateTime.now());   // 선택 날짜도 오늘로 초기화
 
     notifyListeners();   // 리슨하는 위젯들 업데이트 (HomeScreen 위젯의 build 함수 재실행)
   }
@@ -114,8 +115,9 @@ class ScheduleProvider extends ChangeNotifier {
   // 로그인 성공 후 HomeScreen 진입 시 호출할 초기 일정 로딩 함수
   // 앱 시작 시 오늘 일정을 최우선으로 띄우고, 나머지 날짜는 백그라운드 로딩
   Future<void> initSchedules() async {
-    await getSchedules(date: selectedDate);   // 오늘 일정 0.05초 만에 즉시 표시
-    await getSchedulesForMonth(selectedDate);   // 나머지 이번 달 마커는 뒤에서 채움
+    selectedDate = RepeatDateHelper.normalizeDate(DateTime.now());   // 로그인 시점의 오늘 날짜로 확정
+    await getSchedules(date: selectedDate);   // 오늘 일정 최우선 로딩
+    await getSchedulesForMonth(selectedDate);   // 이번 달 나머지 마커 로딩
   }
 
   // 날짜별 일정을 불러오는 함수
