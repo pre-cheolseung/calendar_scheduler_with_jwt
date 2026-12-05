@@ -6,12 +6,17 @@ import 'package:calendar_scheduler/repositories/auth_repository.dart';
 import 'package:calendar_scheduler/repositories/schedule_repository.dart';
 import 'package:calendar_scheduler/utils/repeat_date_helper.dart';
 
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:uuid/uuid.dart';
 
 class ScheduleProvider extends ChangeNotifier {
   // API 요청 로직을 담은 클래스
   final AuthRepository authRepository;
   final ScheduleRepository scheduleRepository;
+  final FlutterSecureStorage storage = const FlutterSecureStorage();   // 보안 저장소
+
+  static const _refreshTokenKey = 'REFRESH_TOKEN';
+  static const _accessTokenKey = 'ACCESS_TOKEN';
 
   String? accessToken;
   String? refreshToken;
@@ -28,19 +33,25 @@ class ScheduleProvider extends ChangeNotifier {
     required this.scheduleRepository,
   }) : super();
 
-  // 공개(Public) 인증 메서드 먼저 배치
-  void updateToken({
+  // 토큰 업데이트 시 메모리 변수 업데이트 후 기기 보안 저장소에 저장
+  Future<void> updateToken({
     String? refreshToken,
     String? accessToken,
-  }) {
-    // refreshToken이 입력됐을 경우 업데이트
+  }) async {
+    // 토큰 업데이트 시 메모리 변수부터 즉시 업데이트
     if (refreshToken != null) {
       this.refreshToken = refreshToken;
     }
-
-    // accessToken이 입력됐을 경우 업데이트
     if (accessToken != null) {
       this.accessToken = accessToken;
+    }
+
+    // 업데이트 후 기기 보안 저장소에 영구 저장
+    if (refreshToken != null) {
+      await storage.write(key: _refreshTokenKey, value: refreshToken);
+    }
+    if (accessToken != null) {
+      await storage.write(key: _accessTokenKey, value: accessToken);
     }
 
     notifyListeners();   // 리슨하는 위젯들 업데이트 (HomeScreen 위젯의 build 함수 재실행)
@@ -58,7 +69,7 @@ class ScheduleProvider extends ChangeNotifier {
     );
 
     // 반환받은 토큰을 기반으로 토큰 프로퍼티를 업데이트
-    updateToken(
+    await updateToken(
       refreshToken: resp.refreshToken,
       accessToken: resp.accessToken,
     );
@@ -76,14 +87,14 @@ class ScheduleProvider extends ChangeNotifier {
     );
 
     // 반환받은 토큰을 기반으로 토큰 프로퍼티를 업데이트
-    updateToken(
+    await updateToken(
       refreshToken: resp.refreshToken,
       accessToken: resp.accessToken,
     );
   }
 
-  // 로그아웃 (토큰, 캐시, 선택 날짜 초기화)
-  void logout() {
+  // 로그아웃 (토큰, 캐시, 선택 날짜 초기화) 및 기기 저장소의 토큰도 함께 삭제
+  Future<void> logout() async {
     // refreshToken과 accessToken을 null로 업데이트해서 로그아웃 상태로 전환
     refreshToken = null;
     accessToken = null;
@@ -92,7 +103,38 @@ class ScheduleProvider extends ChangeNotifier {
     _loadedMonths.clear();
     selectedDate = RepeatDateHelper.normalizeDate(DateTime.now());   // 선택 날짜도 오늘로 초기화
 
+    await storage.delete(key: _refreshTokenKey);
+    await storage.delete(key: _accessTokenKey);
+
     notifyListeners();   // 리슨하는 위젯들 업데이트 (HomeScreen 위젯의 build 함수 재실행)
+  }
+
+  // 앱 시작 시 자동 로그인 시도 (성공 시 true, 실패 시 false 반환)
+  Future<bool> autoLogin() async {
+    final savedRefreshToken = await storage.read(key: _refreshTokenKey);
+    debugPrint('Saved refresh token for auto login: $savedRefreshToken');   // 저장 여부 확인
+    if (savedRefreshToken == null) return false;
+
+    try {
+      // 저장된 리프레시 토큰으로 새 토큰 쌍 발급
+      final tokens = await authRepository.rotateTokens(
+        refreshToken: savedRefreshToken,
+      );
+
+      await updateToken(
+        refreshToken: tokens.refreshToken,
+        accessToken: tokens.accessToken,
+      );
+
+      // 오늘 일정 미리 호출
+      await initTodaySchedule();
+      return true;
+    } catch (e) {
+      debugPrint('Causes of auto login failure: $e');   // 정확한 에러 원인 출력
+      // 리프레시 토큰마저 만료된 경우 저장소 정리 후 로그인 화면으로 유도
+      await logout();
+      return false;
+    }
   }
 
   // 토큰 재발급 (authRepository.rotateTokens 활용)

@@ -60,23 +60,26 @@ class AuthRepository {
     );
   }
 
-  // 한 번의 요청으로 새 RefreshToken과 AccessToken을 동시에 발급
+  // 한 번의 호출로 새 RefreshToken과 AccessToken을 동시에 병렬 발급
   Future<({String refreshToken, String accessToken})> rotateTokens({
     required String refreshToken,
   }) async {
-    // 리프레시 토큰을 헤더에 담아서 리프레시 토큰 재발급 URL에 요청
-    final result = await _dio.post(
-      '$_targetUrl/token/refresh',
-      options: Options(
-        headers: {
-          'authorization': 'Bearer $refreshToken',
-        },
-      ),
+    // 리프레시 토큰을 헤더에 저장
+    final options = Options(
+      headers: {
+        'authorization': 'Bearer $refreshToken',
+      },
     );
 
+    // 두 엔드포인트를 동시에 호출해 각각의 토큰을 받아옴
+    final results = await Future.wait([
+      _dio.post('$_targetUrl/token/refresh', options: options),
+      _dio.post('$_targetUrl/token/access', options: options),
+    ]);
+
     return (
-      refreshToken: result.data['refreshToken'] as String,
-      accessToken: result.data['accessToken'] as String,
+      refreshToken: results[0].data['refreshToken'] as String,
+      accessToken: results[1].data['accessToken'] as String,
     );
   }
 }

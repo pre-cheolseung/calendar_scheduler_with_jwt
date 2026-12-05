@@ -1,11 +1,12 @@
-import 'dart:async';
-
 import 'package:calendar_scheduler/models/schedule_model.dart';
+import 'package:calendar_scheduler/repositories/auth_repository.dart';
 
 import 'package:dio/dio.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class ScheduleRepository {
   final _dio = Dio();   // Dio 인스턴스 생성
+  final _storage = const FlutterSecureStorage();
   //* Emulator *//
   // Android에서는 10.0.2.2가 localhost에 해당
   // final _targetUrl = 'http://${Platform.isAndroid ? '10.0.2.2' : 'localhost'}:3000/schedule';
@@ -15,6 +16,48 @@ class ScheduleRepository {
   //* iOS 실제 기기 *//
   // 터미널에서 'ipconfig getifaddr en0' 입력하고 IP 확인
   // final _targetUrl = 'http://[Mac IP Address]:3000/schedule';
+
+  ScheduleRepository() {
+    // 401 인증 만료 에러 발생 시 자동으로 토큰 재발급 후 재요청하는 인터셉터
+    _dio.interceptors.add(
+      QueuedInterceptorsWrapper(
+        onError: (DioException error, ErrorInterceptorHandler handler) async {
+          if (error.response?.statusCode == 401) {
+            final refreshToken = await _storage.read(key: 'REFRESH_TOKEN');
+
+            if (refreshToken != null) {
+              try {
+                // 새 토큰 발급
+                final tokens = await AuthRepository().rotateTokens(
+                  refreshToken: refreshToken,
+                );
+
+                // 새 토큰 저장
+                await _storage.write(
+                  key: 'REFRESH_TOKEN',
+                  value: tokens.refreshToken,
+                );
+                await _storage.write(
+                  key: 'ACCESS_TOKEN',
+                  value: tokens.accessToken,
+                );
+
+                // 실패했던 원래 요청의 헤더에 새 accessToken을 갈아끼워 재전송
+                final options = error.requestOptions;
+                options.headers['authorization'] = 'Bearer ${tokens.accessToken}';
+
+                final retryResponse = await _dio.fetch(options);
+                return handler.resolve(retryResponse);
+              } catch (e) {
+                return handler.next(error);
+              }
+            }
+          }
+          return handler.next(error);
+        },
+      ),
+    );
+  }
 
   // 특정 날짜의 일정 목록 조회
   Future<List<ScheduleModel>> getSchedules({
@@ -67,7 +110,7 @@ class ScheduleRepository {
     }
   }
 
-  // 일정을 삭제하는 함수
+  // 일정 삭제 후 삭제된 ID 반환
   Future<String> deleteSchedule({
     required String id,
     required String accessToken,

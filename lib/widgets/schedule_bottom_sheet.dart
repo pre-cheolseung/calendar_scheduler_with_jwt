@@ -227,9 +227,9 @@ class _ScheduleBottomSheetState extends State<ScheduleBottomSheet> {
     if (formKey.currentState!.validate()) {
       formKey.currentState!.save();
 
-      // debugPrint('startTime : $startTime');   // 시작 시간 출력
-      // debugPrint('endTime : $endTime');   // 종료 시간 출력
-      // debugPrint('content : $content');   // 내용 출력
+      // debugPrint('startTime: $startTime');   // 시작 시간 출력
+      // debugPrint('endTime: $endTime');   // 종료 시간 출력
+      // debugPrint('content: $content');   // 내용 출력
 
       if (endTime < startTime) {
         AppSnackBar.showError(
